@@ -60,6 +60,24 @@ def transform_movies(df: pd.DataFrame) -> pd.DataFrame:
     return df[desired_cols].reset_index(drop=True)
 
 
+def validate_cleaned_movies(df: pd.DataFrame) -> None:
+    if df.empty:
+        raise ValueError("Data quality check failed: cleaned DataFrame is empty.")
+
+    if "high_rated" not in df.columns:
+        raise ValueError("Data quality check failed: missing 'high_rated' column.")
+
+    invalid_targets = set(df["high_rated"].dropna().unique()) - {0, 1}
+    if invalid_targets:
+        raise ValueError(f"Data quality check failed: unexpected 'high_rated' values {invalid_targets}.")
+
+    if "popularity" in df.columns and (df["popularity"] < 0).any():
+        raise ValueError("Data quality check failed: negative values found in 'popularity'.")
+
+    if "vote_count" in df.columns and (df["vote_count"] < 0).any():
+        raise ValueError("Data quality check failed: negative values found in 'vote_count'.")
+
+
 def main() -> None:
     if not INPUT_FILE.exists():
         print(f"Input file not found: {INPUT_FILE}")
@@ -71,8 +89,10 @@ def main() -> None:
     print("Raw columns:", [c.strip().lower() for c in raw_df.columns])
 
     clean_df = transform_movies(raw_df)
+    validate_cleaned_movies(clean_df)
     clean_df.to_csv(OUTPUT_FILE, index=False)
 
+    print("Data quality checks passed!")
     print(f"Raw rows:   {len(raw_df)}")
     print(f"Clean rows: {len(clean_df)}")
     print(f"Saved cleaned dataset to: {OUTPUT_FILE}")
